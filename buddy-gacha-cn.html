@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buddy Gacha // 夥伴抽卡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f3ee;
+    --surface: #ffffff;
+    --surface2: #f0ede6;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1a1917;
+    --text2: #5f5e5a;
+    --text3: #888780;
+    --radius-md: 8px;
+    --radius-lg: 14px;
+    --common-c: #888780;
+    --uncommon-c: #1D9E75;
+    --rare-c: #534AB7;
+    --epic-c: #993556;
+    --leg-c: #854F0B;
+    --common-bg: #F1EFE8;
+    --uncommon-bg: #E1F5EE;
+    --rare-bg: #EEEDFE;
+    --epic-bg: #FBEAF0;
+    --leg-bg: #FAEEDA;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1b18;
+      --surface: #252420;
+      --surface2: #2e2c28;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.18);
+      --text: #f0ede6;
+      --text2: #b4b2a9;
+      --text3: #888780;
+      --common-bg: #2c2c2a;
+      --uncommon-bg: #04342C;
+      --rare-bg: #26215C;
+      --epic-bg: #4B1528;
+      --leg-bg: #412402;
+      --common-c: #D3D1C7;
+      --uncommon-c: #9FE1CB;
+      --rare-c: #AFA9EC;
+      --epic-c: #ED93B1;
+      --leg-c: #FAC775;
+    }
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 2rem 1rem 3rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  header h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .18em;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: .5rem;
+  }
+
+  header .sub {
+    font-size: 13px;
+    color: var(--text3);
+  }
+
+  .card-wrap {
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    transition: border-color .4s, box-shadow .4s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity .4s;
+    pointer-events: none;
+    border-radius: var(--radius-lg);
+  }
+
+  .card.shiny::before {
+    background: linear-gradient(135deg, rgba(250,238,218,.18) 0%, rgba(251,234,240,.18) 50%, rgba(238,237,254,.18) 100%);
+    opacity: 1;
+  }
+
+  .card.rarity-uncommon { border-color: #1D9E75; }
+  .card.rarity-rare     { border-color: #7F77DD; box-shadow: 0 0 24px rgba(127,119,221,.12); }
+  .card.rarity-epic     { border-color: #D4537E; box-shadow: 0 0 24px rgba(212,83,126,.12); }
+  .card.rarity-legendary { border-color: #EF9F27; box-shadow: 0 0 32px rgba(239,159,39,.18); }
+
+  .rarity-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 1rem;
+  }
+  .rarity-common    .rarity-badge { background: var(--common-bg);   color: var(--common-c); }
+  .rarity-uncommon  .rarity-badge { background: var(--uncommon-bg); color: var(--uncommon-c); }
+  .rarity-rare      .rarity-badge { background: var(--rare-bg);     color: var(--rare-c); }
+  .rarity-epic      .rarity-badge { background: var(--epic-bg);     color: var(--epic-c); }
+  .rarity-legendary .rarity-badge { background: var(--leg-bg);      color: var(--leg-c); }
+
+  .name-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: .25rem;
+  }
+
+  .companion-name {
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--text);
+    line-height: 1.1;
+  }
+
+  .shiny-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: #BA7517;
+    display: none;
+  }
+  .shiny .shiny-tag { display: inline; }
+
+  .species-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 1rem;
+  }
+
+  .sprite-area {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    white-space: pre;
+    background: var(--surface2);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+    text-align: center;
+    margin: 1rem 0;
+    min-height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .4s;
+  }
+
+  .hat-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text3);
+    margin-bottom: .5rem;
+  }
+
+  .hat-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--border2);
+    flex-shrink: 0;
+  }
+
+  .divider {
+    border: none;
+    border-top: 0.5px solid var(--border);
+    margin: 1rem 0;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .12em;
+    color: var(--text3);
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: .6rem;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .stat-item {
+    background: var(--surface2);
+    border-radius: var(--radius-md);
+    padding: 8px 10px;
+  }
+
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: var(--text3);
+    margin-bottom: 5px;
+  }
+
+  .stat-bar-wrap {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 3px;
+  }
+
+  .stat-bar {
+    height: 100%;
+    border-radius: 2px;
+    transition: width .7s cubic-bezier(.4,0,.2,1);
+  }
+
+  .stat-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+    text-align: right;
+  }
+
+  .personality-box {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.7;
+    background: var(--surface2);
+    border-radius: var(--radius-md);
+    padding: .75rem 1rem;
+    border-left: 2px solid var(--border2);
+  }
+
+  .roll-btn {
+    width: 100%;
+    margin-top: 1.25rem;
+    padding: .85rem;
+    font-family: 'Nunito', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--border2);
+    background: var(--surface);
+    color: var(--text);
+    transition: background .15s, transform .1s;
+    letter-spacing: .02em;
+  }
+
+  .roll-btn:hover { background: var(--surface2); }
+  .roll-btn:active { transform: scale(.98); }
+
+  .count-bar {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: .75rem;
+    padding: 0 .25rem;
+  }
+
+  .flash {
+    animation: pop .35s ease;
+  }
+  @keyframes pop {
+    0%  { transform: scale(.96); opacity:.6; }
+    60% { transform: scale(1.02); }
+    100%{ transform: scale(1);  opacity:1; }
+  }
+
+  footer {
+    margin-top: 2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    text-align: center;
+    letter-spacing: .08em;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>// buddy gacha //</h1>
+  <p class="sub">夥伴抽卡 — 每次都不一樣</p>
+</header>
+
+<div class="card-wrap">
+  <div class="card" id="card">
+    <div class="rarity-badge" id="rarity-badge">★ COMMON</div>
+    <div class="name-row">
+      <div class="companion-name" id="name">—</div>
+      <span class="shiny-tag">✦ shiny</span>
+    </div>
+    <div class="species-tag" id="species-tag">loading...</div>
+    <div class="sprite-area" id="sprite">...</div>
+    <div class="hat-row">
+      <span class="hat-dot"></span>
+      <span id="hat-text">no hat</span>
+    </div>
+    <hr class="divider">
+    <div class="section-label">stats</div>
+    <div class="stats-grid" id="stats-grid"></div>
+    <div class="section-label">personality</div>
+    <div class="personality-box" id="personality"></div>
+  </div>
+
+  <button class="roll-btn" onclick="rollBuddy()">✦ 再抽一次 &nbsp;roll again</button>
+
+  <div class="count-bar">
+    <span id="roll-count">第 0 次抽卡</span>
+    <span id="rarity-streak"></span>
+  </div>
+</div>
+
+<footer>based on claude code companion system · open source vibes</footer>
+
+<script>
+const SPECIES=['duck','goose','blob','cat','dragon','octopus','owl','penguin','turtle','snail','ghost','axolotl','capybara','cactus','robot','rabbit','mushroom','chonk'];
+const EYES=['·','✦','×','◉','@','°'];
+const HATS=['none','crown','tophat','propeller','halo','wizard','beanie','tinyduck'];
+const RARITIES=['common','uncommon','rare','epic','legendary'];
+const RARITY_WEIGHTS={common:60,uncommon:25,rare:10,epic:4,legendary:1};
+const RARITY_STARS={common:'★',uncommon:'★★',rare:'★★★',epic:'★★★★',legendary:'★★★★★'};
+const STAT_NAMES=['DEBUGGING','PATIENCE','CHAOS','WISDOM','SNARK'];
+const STAT_COLORS={
+  DEBUGGING:'#378ADD', PATIENCE:'#1D9E75',
+  CHAOS:'#D4537E', WISDOM:'#7F77DD', SNARK:'#EF9F27'
+};
+const RARITY_FLOOR={common:5,uncommon:15,rare:25,epic:35,legendary:50};
+
+const BODIES={
+  duck:     '    __      \n  <(E )___  \n   (  ._>   \n    `--´    ',
+  goose:    '     (E>    \n     ||     \n   _(__)_   \n    ^^^^    ',
+  blob:     '   .----.   \n  ( E  E )  \n  (      )  \n   `----´   ',
+  cat:      '   /\\_/\\    \n  ( E   E)  \n  (  ω  )   \n  (")_(")   ',
+  dragon:   '  /^\\  /^\\  \n <  E  E  > \n (   ~~   ) \n  `-vvvv-´  ',
+  octopus:  '   .----.   \n  ( E  E )  \n  (______)  \n  /\\/\\/\\/\\  ',
+  owl:      '   /\\  /\\   \n  ((E)(E))  \n  (  ><  )  \n   `----´   ',
+  penguin:  '  .---.     \n  (E>E)     \n /(   )\\    \n  `---´     ',
+  turtle:   '   _,--._   \n  ( E  E )  \n /[______]\\ \n  ``    ``  ',
+  snail:    ' E    .--.  \n  \\  ( @ )  \n   \\_`--´   \n  ~~~~~~~   ',
+  ghost:    '   .----.   \n  / E  E \\  \n  |      |  \n  ~`~``~`~  ',
+  axolotl:  '}~(______)~{\n}~(E .. E)~{\n  ( .--. )  \n  (_/  \\_)  ',
+  capybara: '  n______n  \n ( E    E ) \n (   oo   ) \n  `------´  ',
+  cactus:   ' n  ____  n \n | |E  E| | \n |_|    |_| \n   |    |   ',
+  robot:    '   .[||].   \n  [ E  E ]  \n  [ ==== ]  \n  `------´  ',
+  rabbit:   '   (\\__/)   \n  ( E  E )  \n =(  ..  )= \n  (")__(")  ',
+  mushroom: ' .-o-OO-o-. \n(__________)\n   |E  E|   \n   |____|   ',
+  chonk:    '  /\\    /\\  \n ( E    E ) \n (   ..   ) \n  `------´  ',
+};
+
+const HAT_DISPLAY={
+  none:'맨머리 (no hat)', crown:'crown 👑', tophat:'top hat 🎩',
+  propeller:'propeller 🌀', halo:'halo ✨', wizard:'wizard hat 🧙',
+  beanie:'beanie 🧢', tinyduck:'tiny duck 🐥'
+};
+
+const PERSONALITIES={
+  duck:['強流當前也要先確認有沒有麵包屑。','對水面倒影保持高度警戒。','在重要場合突然大叫「呱」。'],
+  goose:['對所有人保持低強度敵意。','你的三明治它盯上了。','以製造混亂為人生目標。'],
+  blob:['外型雖軟，內心更軟。','表情空白但其實什麼都知道。','偶爾會慢慢融化一點點。'],
+  cat:['有選擇性地賜予關注。','鍵盤是它最喜歡的午睡地點。','不需要你，但選擇留下來。'],
+  dragon:['堅稱自己能噴火，只是今天心情不好。','有囤積小物品的習慣。','體型雖小，自尊心極大。'],
+  octopus:['用八條手同時處理八件事。','隨時備有墨汁以備不時之需。','深深思念深海。'],
+  owl:['整晚默默注視著你。','視收集知識為畢生使命。','脖子轉動弧度令人印象深刻。'],
+  penguin:['外型正式，內心一片混亂。','話題總繞回魚。','搖擺的步伐是天生的。'],
+  turtle:['慢，但從不失誤。','龜殼是最舒服的家。','深信欲速則不達。'],
+  snail:['認為蝸牛速度才是最優速度。','房子隨身攜帶，省租金。','下雨天是它的好日子。'],
+  ghost:['半透明，常被忽略。','其實一點都不嚇人。','飄來飄去，樂在其中。'],
+  axolotl:['再生能力是它最驕傲的技能。','永遠一張嬰兒臉。','在水中保持微笑。'],
+  capybara:['跟所有人都是朋友。','無論如何都保持平靜。','游泳是日常放鬆。'],
+  cactus:['沙漠出身，但適應力極強。','刺只是一種自我保護，請勿誤解。','兩週澆水一次就很滿足。'],
+  robot:['以0和1理解世界。','偶爾發出「嗶—」的聲音。','情感功能仍在學習中。'],
+  rabbit:['耳朵長，什麼都聽得到。','對紅蘿蔔有執念。','全速奔跑後突然定格。'],
+  mushroom:['透過菌絲與萬物相連。','雨後心情最好。','不是毒蘑菇，大概。'],
+  chonk:['圓潤身材是值得驕傲的。','午睡是神聖的儀式。','點心時間是一天的高潮。'],
+};
+
+const NAMES=[
+  ['達科','星兒','雲朵','天空','嫩芽','圓圓','毛毛','夢夢'],
+  ['微風','露珠','晚霞','黎明','春雨','夏夏','秋秋','冬冬'],
+  ['閃閃','點點','慢慢','快快','沙拉','嘰嘰','小小','搖搖'],
+  ['艾可','像素','方塊','節拍','通量','節點','核心','棱鏡'],
+  ['極光','星雲','彗星','銀河','行星','宇宙','星光','月光'],
+];
+
+let rollCount = 0;
+let rarityHistory = [];
+
+function mulberry32(seed){
+  let a=seed>>>0;
+  return function(){
+    a|=0; a=(a+0x6d2b79f5)|0;
+    let t=Math.imul(a^(a>>>15),1|a);
+    t=(t+Math.imul(t^(t>>>7),61|t))^t;
+    return((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+
+function pick(rng,arr){ return arr[Math.floor(rng()*arr.length)]; }
+
+function rollRarity(rng){
+  const total=Object.values(RARITY_WEIGHTS).reduce((a,b)=>a+b,0);
+  let roll=rng()*total;
+  for(const r of RARITIES){ roll-=RARITY_WEIGHTS[r]; if(roll<0)return r; }
+  return 'common';
+}
+
+function rollStats(rng,rarity){
+  const floor=RARITY_FLOOR[rarity];
+  const peak=pick(rng,STAT_NAMES);
+  let dump=pick(rng,STAT_NAMES);
+  while(dump===peak) dump=pick(rng,STAT_NAMES);
+  const stats={};
+  for(const n of STAT_NAMES){
+    if(n===peak) stats[n]=Math.min(100,floor+50+Math.floor(rng()*30));
+    else if(n===dump) stats[n]=Math.max(1,floor-10+Math.floor(rng()*15));
+    else stats[n]=floor+Math.floor(rng()*40);
+  }
+  return stats;
+}
+
+function rollBuddy(){
+  const seed=Date.now()+Math.floor(Math.random()*1e9);
+  const rng=mulberry32(seed);
+  const rarity=rollRarity(rng);
+  const species=pick(rng,SPECIES);
+  const eye=pick(rng,EYES);
+  const hat=rarity==='common'?'none':pick(rng,HATS);
+  const shiny=rng()<0.01;
+  const stats=rollStats(rng,rarity);
+  const nameList=NAMES[RARITIES.indexOf(rarity)];
+  const name=pick(rng,nameList);
+  const personalityList=PERSONALITIES[species]||['神秘的存在。'];
+  const personality=personalityList[Math.floor(rng()*personalityList.length)];
+  rollCount++;
+  rarityHistory.push(rarity);
+  if(rarityHistory.length>10) rarityHistory.shift();
+  render({rarity,species,eye,hat,shiny,stats,name,personality});
+}
+
+function render(b){
+  const card=document.getElementById('card');
+  card.className='card rarity-'+b.rarity+(b.shiny?' shiny':'');
+
+  document.getElementById('rarity-badge').textContent=
+    RARITY_STARS[b.rarity]+' '+b.rarity.toUpperCase();
+
+  document.getElementById('name').textContent=b.name;
+  document.getElementById('species-tag').textContent=
+    b.species+' · 眼睛: '+b.eye+(b.shiny?' · ✦ shiny!':'');
+
+  const body=(BODIES[b.species]||BODIES.blob);
+  document.getElementById('sprite').textContent=body.replaceAll('E',b.eye);
+
+  document.getElementById('hat-text').textContent=
+    '帽子: '+(HAT_DISPLAY[b.hat]||b.hat);
+
+  const sg=document.getElementById('stats-grid');
+  sg.innerHTML='';
+  for(const n of STAT_NAMES){
+    const v=b.stats[n];
+    const color=STAT_COLORS[n];
+    const div=document.createElement('div');
+    div.className='stat-item';
+    div.innerHTML=`
+      <div class="stat-label">${n}</div>
+      <div class="stat-bar-wrap">
+        <div class="stat-bar" style="width:0%;background:${color}" data-val="${v}"></div>
+      </div>
+      <div class="stat-val">${v}</div>`;
+    sg.appendChild(div);
+  }
+  // animate bars after render
+  requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>{
+      sg.querySelectorAll('.stat-bar').forEach(bar=>{
+        bar.style.width=bar.dataset.val+'%';
+      });
+    });
+  });
+
+  document.getElementById('personality').textContent=b.personality;
+
+  document.getElementById('roll-count').textContent='第 '+rollCount+' 次抽卡';
+
+  const rare=rarityHistory.filter(r=>r==='rare'||r==='epic'||r==='legendary').length;
+  document.getElementById('rarity-streak').textContent=
+    rare>0?'近10次出現 '+rare+' 隻稀有':'';
+
+  card.classList.remove('flash');
+  void card.offsetWidth;
+  card.classList.add('flash');
+}
+
+// kick off
+rollBuddy();
+</script>
+</body>
+</html>
